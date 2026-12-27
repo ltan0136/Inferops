@@ -128,6 +128,23 @@ Four choices keep the numbers honest:
 - Throughput is divided by the measurement window, not by the time to the last completion, so
   the drain at the end of each level does not bend the curve down past saturation.
 
+## Pick a concurrency under a latency objective
+
+```sh
+inferops bench --scenario bench/scenarios/smoke.yaml --spawn-mock --out results/example
+inferops capacity --run results/example --ttft-ms 150 --latency-ms 1000 --min-fraction 0.95 --min-requests 10
+```
+
+Replays saved requests offline. A good request must succeed and meet **both** deadlines. Each miss is counted once, in order of error, missing token, slow first token, then slow completion. The denominator includes failures. Among levels meeting both the sample minimum (default 100) and good fraction (default 0.99), select the highest good requests per measurement second, breaking ties toward less concurrency. Exit 0 returns a choice, 2 means no qualifying level, 1 indicates invalid run data or thresholds. Partial sweeps and mismatched counts are rejected.
+
+The smoke thresholds illustrate the command. Choose limits and sample sizes for your workload. This is an observed point on one curve, with no extrapolation or statistical guarantee.
+
+## Size a mixed fleet
+
+After the sweep above, run `inferops fleet --plan bench/fleet.json`. Edit the example to add pools, each with a benchmark path relative to the plan, a replica limit and a price in cents per hour. The planner checks the model, request shape and timeout, discounts per-replica goodput by utilization and optionally subtracts the largest replica for one failure. It finds the cheapest feasible mix under budget, preferring fewer replicas then higher protected capacity. Exit 2 reports the best affordable mix and remaining gap without recommending it.
+
+This is an offline estimate assuming independent replicas and linear scaling. Validate placement, shared bottlenecks and failover with a real load test. At most 8 pools and 100,000 combinations are accepted. No cluster access or provisioning occurs.
+
 ## Design decisions
 
 - [ADR 0001](docs/adr/0001-single-node-k3s-with-the-nvidia-device-plugin.md): single-node k3s

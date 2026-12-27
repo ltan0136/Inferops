@@ -45,6 +45,15 @@ def _chunk(model: str, delta: dict[str, Any], finish_reason: str | None = None) 
     return f"data: {json.dumps(event)}\n\n"
 
 
+async def _delay(seconds: float) -> None:
+    """Some event loops can wake a timer up to one clock tick early."""
+    deadline = time.perf_counter() + seconds
+    await asyncio.sleep(seconds)
+    # This is the simulated service time itself, not polling for an external event.
+    while (remaining := deadline - time.perf_counter()) > 0:  # noqa: ASYNC110
+        await asyncio.sleep(max(remaining, time.get_clock_info("monotonic").resolution))
+
+
 def create_app(
     *,
     model: str = DEFAULT_MODEL,
@@ -94,7 +103,7 @@ def create_app(
 
         if not body.get("stream"):
             async with slots:
-                await asyncio.sleep(ttft_seconds + token_interval_seconds * (max_tokens - 1))
+                await _delay(ttft_seconds + token_interval_seconds * (max_tokens - 1))
             return JSONResponse(
                 {
                     "id": "chatcmpl-mock",
@@ -115,10 +124,10 @@ def create_app(
         async def stream() -> AsyncIterator[str]:
             # Queue time is spent here, before the first token: it becomes TTFT.
             async with slots:
-                await asyncio.sleep(ttft_seconds)
+                await _delay(ttft_seconds)
                 yield _chunk(model, {"role": "assistant", "content": "tok"})
                 for _ in range(max_tokens - 1):
-                    await asyncio.sleep(token_interval_seconds)
+                    await _delay(token_interval_seconds)
                     yield _chunk(model, {"content": " tok"})
                 yield _chunk(model, {}, finish_reason="length")
             if include_usage:
