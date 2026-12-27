@@ -1,8 +1,10 @@
-# InferOps
+<p align="center"><strong>简体中文</strong> · <a href="README.md">English</a></p>
+
+<h1 align="center">
+  <img src="assets/inferops-wordmark.png" width="480" alt="InferOps — 松鼠抱着芯片，尾巴连向电路">
+</h1>
 
 **一张显卡上的迷你推理云。** 用 vLLM 在 Kubernetes 上把大模型服务跑起来，再去测量它、调度它、让它保持可用，每个数字都能复现。
-
-[English](README.md)
 
 InferOps 是 [SwarmOps](https://github.com/ltan0136/swarmops) 的底座：SwarmOps 产生智能体流量，InferOps 负责后面的模型服务。
 
