@@ -1,0 +1,10 @@
+{
+  "target_rps": 20,
+  "hourly_budget_cents": 400,
+  "utilization": 0.8,
+  "tolerate_one_loss": true,
+  "objective": {"ttft_ms": 150, "latency_ms": 1000, "min_fraction": 0.95, "min_requests": 10},
+  "pools": [
+    {"name": "mock", "run": "../results/example", "hourly_cents": 80, "available": 5}
+  ]
+}

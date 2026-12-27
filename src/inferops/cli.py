@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
 from collections.abc import Sequence
@@ -14,6 +15,8 @@ from pathlib import Path
 import yaml
 
 from inferops import __version__
+from inferops.bench.capacity import Objective, capacity
+from inferops.bench.fleet import plan_fleet
 from inferops.bench.loadgen import BenchmarkError, LevelResult, run_scenario, server_version
 from inferops.bench.metrics import summarize
 from inferops.bench.report import render_markdown, write_run
@@ -127,6 +130,30 @@ def _bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _capacity(args: argparse.Namespace) -> int:
+    try:
+        objective = Objective(
+            ttft_ms=args.ttft_ms,
+            latency_ms=args.latency_ms,
+            min_fraction=args.min_fraction,
+            min_requests=args.min_requests,
+        )
+        report = capacity(args.run, objective)
+        print(json.dumps(report, indent=2, allow_nan=False))
+    except (OSError, ValueError) as exc:
+        return _fail(f"cannot assess sweep: {exc}")
+    return 0 if report["recommended_concurrency"] is not None else 2
+
+
+def _fleet(args: argparse.Namespace) -> int:
+    try:
+        report = plan_fleet(args.plan)
+        print(json.dumps(report, indent=2, allow_nan=False))
+    except (OSError, ValueError) as exc:
+        return _fail(f"cannot size fleet: {exc}")
+    return 0 if report["recommendation"] else 2
+
+
 def _mock_server(args: argparse.Namespace) -> int:
     if not _mock_available():
         return _fail(_MOCK_HINT)
@@ -163,6 +190,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="start an in-process mock server and benchmark it (no GPU needed)",
     )
     bench.set_defaults(handler=_bench)
+
+    assess = commands.add_parser(
+        "capacity", help="select a measured concurrency under a latency SLO"
+    )
+    assess.add_argument("--run", type=Path, required=True, help="saved benchmark directory")
+    assess.add_argument("--ttft-ms", type=float, required=True)
+    assess.add_argument("--latency-ms", type=float, required=True)
+    assess.add_argument("--min-fraction", type=float, default=0.99)
+    assess.add_argument("--min-requests", type=int, default=100)
+    assess.set_defaults(handler=_capacity)
+
+    fleet = commands.add_parser("fleet", help="size a fleet from comparable benchmark runs")
+    fleet.add_argument("--plan", type=Path, required=True)
+    fleet.set_defaults(handler=_fleet)
 
     mock = commands.add_parser("mock-server", help="run the mock OpenAI-compatible server")
     mock.add_argument("--host", default="127.0.0.1")
