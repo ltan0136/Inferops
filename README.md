@@ -1,4 +1,8 @@
-# InferOps
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <strong>English</strong></p>
+
+<h1 align="center">
+  <img src="assets/inferops-wordmark.png" width="480" alt="InferOps — A squirrel holds a processor with its tail curled into a circuit">
+</h1>
 
 [![ci](https://github.com/ltan0136/inferops/actions/workflows/ci.yml/badge.svg)](https://github.com/ltan0136/inferops/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
@@ -6,8 +10,6 @@
 
 **A mini inference cloud on a single GPU.** Serve an LLM with vLLM on Kubernetes, then measure
 it, route it and keep it up, with numbers anyone can reproduce.
-
-[中文说明](README.zh-CN.md)
 
 InferOps is the platform layer under [SwarmOps](https://github.com/ltan0136/swarmops): SwarmOps
 produces agent traffic, InferOps serves the model behind it.
